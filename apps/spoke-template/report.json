@@ -1,0 +1,250 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\playwright.config.ts",
+    "rootDir": "C:/Users/blair/OneDrive/Documents/app-simple/apps/simple-app/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/blair/OneDrive/Documents/app-simple/apps/simple-app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/blair/OneDrive/Documents/app-simple/apps/simple-app/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "crm-portal.spec.ts",
+      "file": "crm-portal.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "CRM Portal - Core Data Flows",
+          "file": "crm-portal.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "CRM-01: Company & Contact Creation Flow",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30015,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts",
+                            "column": 35,
+                            "line": 24
+                          },
+                          "message": "Error: locator.fill: Test timeout of 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Name')\u001b[22m\n\n\n  22 |\n  23 |     // Wait for modal or form\n> 24 |     await page.getByLabel('Name').fill('E2E Test Corp');\n     |                                   ^\n  25 |     await page.getByLabel('Industry').fill('Automated Testing');\n  26 |     await page.getByRole('button', { name: 'Save' }).click();\n  27 |\n    at C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts:24:35"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-03-31T02:49:30.046Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\test-results\\crm-portal-CRM-Portal---Co-0908e-mpany-Contact-Creation-Flow-chromium\\error-context.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "028d15704c8f7f84979f-3ebabeca8b97c454e486",
+              "file": "crm-portal.spec.ts",
+              "line": 15,
+              "column": 3
+            },
+            {
+              "title": "CRM-02: Pipeline Reactivity",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30026,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts",
+                            "column": 58,
+                            "line": 48
+                          },
+                          "message": "Error: locator.click: Test timeout of 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Add Deal' })\u001b[22m\n\n\n  46 |\n  47 |     // Create a pipeline deal\n> 48 |     await page.getByRole('button', { name: 'Add Deal' }).click();\n     |                                                          ^\n  49 |     await page.getByLabel('Name').fill('Project E2E Validate');\n  50 |     await page.getByLabel('Amount').fill('99000');\n  51 |     // Save\n    at C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts:48:58"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-03-31T02:50:01.034Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\test-results\\crm-portal-CRM-Portal---Co-5d826--CRM-02-Pipeline-Reactivity-chromium\\error-context.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "028d15704c8f7f84979f-d4b935809d4b1789ada5",
+              "file": "crm-portal.spec.ts",
+              "line": 42,
+              "column": 3
+            },
+            {
+              "title": "CRM-03: Timeline Immutability",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30028,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts",
+                            "column": 62,
+                            "line": 74
+                          },
+                          "message": "Error: locator.click: Test timeout of 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Log Activity' })\u001b[22m\n\n\n  72 |\n  73 |     // Log Activity\n> 74 |     await page.getByRole('button', { name: 'Log Activity' }).click();\n     |                                                              ^\n  75 |     await page.getByLabel('Note').fill('E2E Playwright Automation logged this activity');\n  76 |     await page.getByRole('button', { name: 'Save' }).click();\n  77 |\n    at C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\tests\\e2e\\crm-portal.spec.ts:74:62"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-03-31T02:50:32.052Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\blair\\OneDrive\\Documents\\app-simple\\apps\\simple-app\\test-results\\crm-portal-CRM-Portal---Co-b0338-RM-03-Timeline-Immutability-chromium\\error-context.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "028d15704c8f7f84979f-2c6a25a8e83d67de1392",
+              "file": "crm-portal.spec.ts",
+              "line": 68,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-03-31T02:49:29.262Z",
+    "duration": 93043.44399999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

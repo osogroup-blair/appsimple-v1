@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Turborepo
+.turbo/
+
+# Environment
+*.local
+.env.*
+!.env.example
+
+# Debug artifacts
+.scratch/
+*.log
+tsc_errors.*
+vite_errors.*
+temp*.js
+test_output.*
+test_results.*
+*_out.txt
+*_output.txt
+*.bak
+
+# Agent Diagnostic Clutter
+check-*.js
+check-*.ts
+fix-*.js
+fix-*.ts
+debug-*.js
+debug-*.ts
+test-*.js
+test-*.ts
+!src/**/test-*.ts
+!*.spec.ts
+!*.test.ts
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

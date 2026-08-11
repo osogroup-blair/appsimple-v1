@@ -1,0 +1,9 @@
+@import "@appsimple/ui/src/theme/theme.css";
+@source "../../../packages/ui/src";
+@source "../../../packages/shared-features/src";
+
+/* Playwright automation overrides */
+.playwright-env *, .playwright-env *::before, .playwright-env *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "appsimple-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API Gateway Monorepo Template",
+  "packageManager": "npm@10.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*",
+    "platform/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:e2e": "node test-e2e-server.js",
+    "clean:scratch": "node -e \"const fs=require('fs'); fs.rmSync('.scratch',{recursive:true,force:true}); fs.mkdirSync('.scratch');\"",
+    "db:reset": "npm run db:reset -w api-gateway",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "turbo": "^2.8.20"
+  }
+}

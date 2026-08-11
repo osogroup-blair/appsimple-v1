@@ -1,0 +1,75 @@
+
+// ─── Deployment Observability Models ──────────────────────────────────────
+
+model DeploymentRun {
+  id                 String    @id @default(uuid())
+  blueprintId        String
+  blueprintVersionId String?
+  applicationId      String?
+  phaseId            String?
+  type               String    @default("PHASE_BUILD") // ACTIVATION_FOUNDATION, PHASE_BUILD
+  status             String    // RUNNING, COMPLETE, PARTIAL_FAILURE, FAILED, NOOP
+  triggeredBy        String?
+  startedAt          DateTime  @default(now())
+  completedAt        DateTime?
+  summary            Json?
+  units              DeploymentUnit[]
+
+  @@index([blueprintId, phaseId])
+  @@index([blueprintVersionId])
+  @@index([applicationId])
+}
+
+model DeploymentUnit {
+  id           String    @id @default(uuid())
+  runId        String
+  unitType     String    // business_object, page, flow_item
+  artifactId   String
+  artifactName String
+  artifactHash String?
+  status       String    // PENDING, RUNNING, COMPLETE, FAILED, SKIPPED
+  runtimeId    String?   // The ID of the created object in the database
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  run          DeploymentRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  llmCalls     DeploymentLlmCall[]
+}
+
+model DeploymentLlmCall {
+  id           String    @id @default(uuid())
+  unitId       String
+  callIndex    Int
+  purpose      String    // seed_data, page_build, workflow_dag, state_machine
+  provider     String    @default("UNKNOWN")
+  model        String
+  systemPrompt String
+  userPrompt   String
+  rawResponse  String?
+  parsedOutput Json?
+  success      Boolean
+  durationMs   Int?
+  createdAt    DateTime @default(now())
+
+  unit         DeploymentUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+}
+
+model AppStateMachine {
+  id            String    @id @default(uuid())
+  applicationId String?
+  tenantId      String?
+  blueprintId   String?
+  phaseId       String?
+  name          String
+  description   String?
+  appliesToType String?
+  appliesToRef  String?
+  config        Json?
+  definition    Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([applicationId])
+  @@index([blueprintId, phaseId])
+}

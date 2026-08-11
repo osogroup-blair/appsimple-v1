@@ -1,0 +1,25 @@
+{
+  "name": "@appsimple/shared-features",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "type": "module",
+  "source": "src/index.ts",
+  "dependencies": {
+    "lucide-react": "*",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^6.21.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@appsimple/ui": "*",
+    "@tanstack/react-query": "^5.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  }
+}

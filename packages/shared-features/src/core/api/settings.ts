@@ -1,0 +1,5 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../providers/auth-provider';
+
+export function useSettings() { const { token } = useAuth(); return useQuery({ queryKey: ['settings'], queryFn: async () => { const r = await fetch('/api/admin/settings', { headers: { Authorization: `Bearer ${token}` } }); if (!r.ok) return []; const json = await r.json(); return json.data || []; }, enabled: !!token }); }
+export function useUpdateSetting() { const qc = useQueryClient(); const { token } = useAuth(); return useMutation({ mutationFn: async (data: any) => { const r = await fetch('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(data) }); return r.json(); }, onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }) }); }

@@ -1,0 +1,1490 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+model SystemLog {
+  id        String      @id @default(uuid())
+  severity  LogSeverity @default(INFO)
+  source    String
+  message   String
+  metadata  Json?
+  createdAt DateTime    @default(now())
+  entity    String?
+  action    String?
+  entityId  String?
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id])
+
+  @@index([entity, action])
+  @@index([entityId])
+  @@index([source])
+}
+
+model LoggingRule {
+  id          String   @id @default(uuid())
+  routeGroup  String
+  method      String
+  pathPattern String
+  entity      String
+  action      String
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sourceApp   String   @default("ALL")
+
+  @@unique([sourceApp, routeGroup, method, pathPattern])
+}
+
+model VerificationToken {
+  id         String    @id @default(uuid())
+  identifier String
+  token      String    @unique
+  type       TokenType
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@unique([identifier, type])
+}
+
+model ModelMetadata {
+  id           String                @id @default(uuid())
+  modelName    String                @unique
+  apps         String[]
+  isFoundation Boolean               @default(false)
+  tags         String[]
+  description  String?
+  ownerTeam    String?
+  systemTags   String[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  dataSourceId String?
+  dataSource   DataSourceConnection? @relation(fields: [dataSourceId], references: [id])
+}
+
+model StudioCollection {
+  id            String               @id @default(uuid())
+  name          String
+  description   String?
+  orderIndex    Int                  @default(0)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  applicationId String?
+  variables     CollectionVariable[]
+  application   Application?         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  requests      StudioRequest[]
+  testResults   TestResult[]
+}
+
+model StudioRequest {
+  id           String           @id @default(uuid())
+  collectionId String
+  name         String
+  method       String
+  url          String
+  headers      Json             @default("[]")
+  body         String?
+  orderIndex   Int              @default(0)
+  collection   StudioCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  testScript   TestScript?
+}
+
+model StudioEnvironment {
+  id        String @id @default(uuid())
+  name      String
+  variables Json   @default("[]")
+}
+
+model IntegrationsConfig {
+  id               String       @id @default(uuid())
+  ga4MeasurementId String?
+  gtmContainerId   String?
+  metaPixelId      String?
+  applicationId    String?      @unique
+  tenantId         String?      @unique
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  application      Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tenant           Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model IdentityProvider {
+  id           String      @id @default(uuid())
+  name         String
+  protocol     IdpProtocol
+  clientId     String?
+  clientSecret String?
+  metadataUrl  String?
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  tenantId     String?
+  tenant       Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model SecurityPolicy {
+  id                     String   @id @default(uuid())
+  mfaEnforced            Boolean  @default(false)
+  allowedFactors         String[]
+  jwtExpirationMins      Int      @default(15)
+  absoluteTimeoutDays    Int      @default(7)
+  passwordMinLength      Int      @default(12)
+  passwordRequireSpecial Boolean  @default(true)
+  passwordRequireNumber  Boolean  @default(true)
+  passwordRequireUpper   Boolean  @default(true)
+  tenantId               String?  @unique
+  tenant                 Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Experiment {
+  id                String              @id @default(uuid())
+  pageId            String
+  name              String
+  status            String
+  trafficAllocation Int                 @default(100)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  variants          ExperimentVariant[]
+}
+
+model ExperimentVariant {
+  id              String     @id @default(uuid())
+  experimentId    String
+  pageRevisionId  String
+  weight          Int
+  exposureCount   Int        @default(0)
+  conversionCount Int        @default(0)
+  createdAt       DateTime   @default(now())
+  experiment      Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+}
+
+model SitemapNode {
+  id             String        @id @default(uuid())
+  path           String        @unique
+  label          String
+  orderIndex     Int
+  isPublic       Boolean       @default(true)
+  parentId       String?
+  pageId         String?
+  createdAt      DateTime
+  updatedAt      DateTime      @updatedAt
+  icon           String?
+  targetType     String        @default("PAGE")
+  visibilityRule String[]      @default([])
+  page           Page?         @relation(fields: [pageId], references: [id])
+  parent         SitemapNode?  @relation("SitemapHierarchy", fields: [parentId], references: [id])
+  children       SitemapNode[] @relation("SitemapHierarchy")
+}
+
+model ApiSchema {
+  id                     String          @id
+  name                   String          @unique
+  version                String
+  description            String?
+  openApiSpec            Json
+  createdAt              DateTime
+  updatedAt              DateTime        @updatedAt
+  lifecycle              LifecycleState
+  featureId              String?
+  downstreamDependencies ApiDependency[] @relation("DownstreamDependencies")
+  upstreamDependencies   ApiDependency[] @relation("UpstreamDependencies")
+  feature                AppFeature?     @relation(fields: [featureId], references: [id])
+  mockRoutes             MockRoute[]
+}
+
+model MockRoute {
+  id           String    @id
+  schemaId     String
+  path         String
+  method       String
+  responseCode Int
+  responseBody Json
+  latencyMs    Int
+  isActive     Boolean
+  createdAt    DateTime
+  updatedAt    DateTime  @updatedAt
+  schema       ApiSchema @relation(fields: [schemaId], references: [id])
+}
+
+model AppDomain {
+  id          String       @id
+  name        String       @unique
+  description String?
+  createdAt   DateTime
+  updatedAt   DateTime     @updatedAt
+  features    AppFeature[]
+}
+
+model AppFeature {
+  id          String      @id
+  domainId    String
+  name        String
+  description String?
+  createdAt   DateTime
+  updatedAt   DateTime    @updatedAt
+  schemas     ApiSchema[]
+  domain      AppDomain   @relation(fields: [domainId], references: [id])
+}
+
+model ApiDependency {
+  id                 String    @id
+  upstreamSchemaId   String
+  downstreamSchemaId String
+  description        String?
+  createdAt          DateTime
+  downstreamSchema   ApiSchema @relation("DownstreamDependencies", fields: [downstreamSchemaId], references: [id])
+  upstreamSchema     ApiSchema @relation("UpstreamDependencies", fields: [upstreamSchemaId], references: [id])
+}
+
+model TestScript {
+  id           String        @id
+  requestId    String        @unique
+  preRequest   String?
+  postResponse String?
+  createdAt    DateTime
+  updatedAt    DateTime      @updatedAt
+  request      StudioRequest @relation(fields: [requestId], references: [id])
+}
+
+model CollectionVariable {
+  id           String           @id
+  collectionId String
+  key          String
+  value        String
+  isActive     Boolean
+  createdAt    DateTime
+  updatedAt    DateTime         @updatedAt
+  collection   StudioCollection @relation(fields: [collectionId], references: [id])
+}
+
+model TestResult {
+  id           String           @id
+  collectionId String
+  status       String
+  passCount    Int
+  failCount    Int
+  durationMs   Int
+  logs         Json
+  executedBy   String?
+  createdAt    DateTime
+  collection   StudioCollection @relation(fields: [collectionId], references: [id])
+}
+
+model AiAgent {
+  id               String             @id
+  name             String             @unique
+  description      String?
+  systemPrompt     String
+  model            String
+  isActive         Boolean
+  createdAt        DateTime
+  updatedAt        DateTime           @updatedAt
+  customApiKeys    Json?
+  provider         String             @default("openai")
+  readOnly         Boolean            @default(false)
+  allowedKnowledge String[]           @default([])
+  isSystemDefault  Boolean            @default(false)
+  applicationIds   String[]           @default([])
+  tenantIds        String[]           @default([])
+  skills           AiAgentSkill[]
+  backgroundTasks  AiBackgroundTask[]
+  feedbacks        AiFeedback[]
+  toolGrants       AiToolGrant[]
+  workflowSteps    AiWorkflowStep[]
+  chatPages        Page[]             @relation("PageChatAgent")
+  pageAgentRoutes  PageAgentRoute[]
+  assignedTickets  Ticket[]
+}
+
+model AiTool {
+  id             String                @id @default(uuid())
+  name           String                @unique
+  displayName    String
+  description    String?
+  category       String                @default("SYSTEM")
+  toolType       String                @default("INTERNAL")
+  registryKey    String?
+  connectorId    String?
+  httpMethod     String?
+  endpointPath   String?
+  inputSchema    Json?
+  outputMapping  Json?
+  isMutation     Boolean               @default(false)
+  isActive       Boolean               @default(true)
+  isBuiltIn      Boolean               @default(false)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  workflowId     String?
+  applicationIds String[]              @default([])
+  tenantIds      String[]              @default([])
+  skills         AiSkillTool[]
+  connector      IntegrationConnector? @relation(fields: [connectorId], references: [id])
+  workflow       AiWorkflow?           @relation(fields: [workflowId], references: [id])
+  grants         AiToolGrant[]
+}
+
+model AiToolGrant {
+  id        String   @id @default(uuid())
+  agentId   String
+  grantedAt DateTime @default(now())
+  toolId    String
+  agent     AiAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tool      AiTool   @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, toolId])
+}
+
+model AiSkill {
+  id             String         @id @default(uuid())
+  name           String         @unique
+  description    String?
+  instructions   String
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  applicationIds String[]       @default([])
+  tenantIds      String[]       @default([])
+  agents         AiAgentSkill[]
+  tools          AiSkillTool[]
+}
+
+model AiAgentSkill {
+  id         String   @id @default(uuid())
+  agentId    String
+  skillId    String
+  assignedAt DateTime @default(now())
+  agent      AiAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  skill      AiSkill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, skillId])
+}
+
+model AiSkillTool {
+  id         String   @id @default(uuid())
+  skillId    String
+  toolId     String
+  assignedAt DateTime @default(now())
+  skill      AiSkill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  tool       AiTool   @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, toolId])
+}
+
+model PageAgentRoute {
+  id           String   @id @default(uuid())
+  routePattern String   @unique
+  agentId      String
+  priority     Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  metadata     Json?
+  agent        AiAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+}
+
+model AiWorkflowStep {
+  id             String   @id
+  agentId        String
+  stepOrder      Int
+  promptContext  String
+  expectedAction String
+  createdAt      DateTime
+  updatedAt      DateTime @updatedAt
+  agent          AiAgent  @relation(fields: [agentId], references: [id])
+}
+
+model AiWorkflowConfig {
+  id          String             @id
+  name        String
+  description String?
+  status      String
+  rfNodes     Json
+  rfEdges     Json
+  triggerType String
+  createdAt   DateTime
+  updatedAt   DateTime           @updatedAt
+  traces      AiExecutionTrace[]
+}
+
+model AiExecutionTrace {
+  id             String           @id
+  workflowId     String
+  iterationCount Int
+  finalStatus    String
+  contextHistory Json
+  startedAt      DateTime
+  completedAt    DateTime?
+  workflow       AiWorkflowConfig @relation(fields: [workflowId], references: [id])
+}
+
+model IntegrationConnector {
+  id             String               @id
+  name           String
+  provider       String
+  authType       String
+  domainCategory DomainCategory
+  description    String?
+  isActive       Boolean
+  createdAt      DateTime
+  updatedAt      DateTime             @updatedAt
+  tools          AiTool[]
+  syncRules      DataSyncRule[]
+  environments   EnvironmentMapping[]
+}
+
+model EnvironmentMapping {
+  id             String               @id
+  connectorId    String
+  environment    String
+  baseUrl        String
+  vaultSecretRef String?
+  staticHeaders  Json
+  createdAt      DateTime
+  updatedAt      DateTime             @updatedAt
+  connector      IntegrationConnector @relation(fields: [connectorId], references: [id])
+}
+
+model DataSyncRule {
+  id             String               @id @default(uuid())
+  modelName      String
+  connectorId    String
+  direction      String               @default("PUSH")
+  triggerActions String[]
+  fieldMapping   Json                 @default("[]")
+  isActive       Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  connector      IntegrationConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  syncEvents     SyncEventLog[]
+}
+
+model SyncEventLog {
+  id           String       @id @default(uuid())
+  ruleId       String
+  status       String
+  payload      Json
+  responseCode Int?
+  responseBody Json?
+  attemptCount Int          @default(1)
+  nextRetryAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  rule         DataSyncRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+}
+
+model DataSourceConnection {
+  id            String          @id @default(uuid())
+  name          String
+  engine        String          @default("POSTGRES")
+  connectionUrl String
+  isActive      Boolean         @default(true)
+  applicationId String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  application   Application?    @relation(fields: [applicationId], references: [id])
+  metadata      ModelMetadata[]
+}
+
+model AiProviderConfig {
+  id                  String         @id @default(uuid())
+  isActive            Boolean        @default(true)
+  apiKey              String?
+  projectId           String?
+  defaultModel        String         @default("gemini-1.5-pro")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  allowedModels       String[]       @default(["gemini-1.5-pro", "gemini-1.5-flash", "gemini-1.0-pro"])
+  isEmbeddingProvider Boolean        @default(false)
+  provider            AiProviderType
+  baseUrl             String?
+  name                String?
+
+  @@unique([provider, name])
+}
+
+model AiWorkflow {
+  id                    String              @id @default(uuid())
+  name                  String
+  description           String?
+  status                String              @default("DRAFT")
+  triggerType           String
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  globalErrorWorkflowId String?
+  applicationIds        String[]            @default([])
+  isSystemDefault       Boolean             @default(false)
+  tenantIds             String[]            @default([])
+  logs                  AiExecutionLog[]
+  tools                 AiTool[]
+  versions              AiWorkflowVersion[]
+}
+
+model AiWorkflowVersion {
+  id             String     @id @default(uuid())
+  workflowId     String
+  versionNumber  Int
+  definitionJson Json
+  publishedAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  workflow       AiWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, versionNumber])
+}
+
+model AiExecutionLog {
+  id                String                 @id @default(uuid())
+  workflowId        String
+  status            String
+  durationMs        Int?
+  payloadIn         Json?
+  payloadOut        Json?
+  errorTrace        String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  workflowVersionId String
+  contextHistory    Json?
+  workflow          AiWorkflow             @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  nodeStates        AiNodeExecutionState[]
+}
+
+model AiNodeExecutionState {
+  id             String         @id @default(uuid())
+  executionLogId String
+  nodeId         String
+  status         String
+  inputData      Json?
+  outputData     Json?
+  error          String?
+  startedAt      DateTime       @default(now())
+  completedAt    DateTime?
+  executionLog   AiExecutionLog @relation(fields: [executionLogId], references: [id], onDelete: Cascade)
+
+  @@unique([executionLogId, nodeId])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  userId       String
+  action       String
+  resourceType String
+  resourceId   String
+  details      Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+}
+
+model KnowledgeEmbedding {
+  id          String   @id @default(uuid())
+  sourceModel String
+  sourceId    String
+  chunkIndex  Int      @default(0)
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sourceModel, sourceId])
+}
+
+model KnowledgeDocument {
+  id         String   @id @default(uuid())
+  title      String
+  sourceType String
+  filePath   String?
+  content    String?
+  isIndexed  Boolean  @default(false)
+  tenantId   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AiChatSession {
+  id              String             @id @default(uuid())
+  userId          String?
+  agentId         String?
+  title           String
+  metadata        Json?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  backgroundTasks AiBackgroundTask[]
+  messages        AiChatMessage[]
+}
+
+model AiChatMessage {
+  id        String        @id @default(uuid())
+  sessionId String
+  role      String
+  content   String
+  toolCalls Json?
+  createdAt DateTime      @default(now())
+  session   AiChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  feedback  AiFeedback?
+}
+
+model AiInvocationLog {
+  id               String   @id @default(uuid())
+  agentId          String?
+  sessionId        String?
+  toolsInvoked     String[] @default([])
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  durationMs       Int
+  rawRequest       Json?
+  rawResponse      Json?
+  createdAt        DateTime @default(now())
+}
+
+model AiBackgroundTask {
+  id          String         @id @default(uuid())
+  sessionId   String?
+  agentId     String
+  status      String         @default("QUEUED")
+  taskPayload Json
+  result      Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  agent       AiAgent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  session     AiChatSession? @relation(fields: [sessionId], references: [id])
+}
+
+model AiFeedback {
+  id        String        @id @default(uuid())
+  messageId String        @unique
+  agentId   String?
+  rating    Int
+  comment   String?
+  createdAt DateTime      @default(now())
+  agent     AiAgent?      @relation(fields: [agentId], references: [id])
+  message   AiChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model SpokeTemplate {
+  id            String      @id @default(uuid())
+  name          String
+  description   String?
+  schema        Json
+  applicationId String
+  tenantId      String?
+  createdBy     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tenant        Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, applicationId, name])
+}
+
+model SpokeObjectStore {
+  id             String          @id @default(uuid())
+  kind           String
+  lifecycle      SpokeLifecycle  @default(ACTIVE)
+  visibility     SpokeVisibility @default(TENANT)
+  applicationId  String
+  tenantId       String?
+  ownerId        String?
+  platformModel  String?
+  platformId     String?
+  envelope       Json
+  ttlMinutes     Int?
+  lastAccessedAt DateTime        @default(now())
+  createdBy      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  application    Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  owner          User?           @relation(fields: [ownerId], references: [id])
+  tenant         Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, applicationId, kind])
+  @@index([ownerId])
+  @@index([lifecycle])
+  @@index([platformModel, platformId])
+}
+
+model AiTestChatSession {
+  id        String              @id @default(uuid())
+  userId    String?
+  agentId   String?
+  title     String
+  metadata  Json?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  messages  AiTestChatMessage[]
+}
+
+model AiTestChatMessage {
+  id        String            @id @default(uuid())
+  sessionId String
+  role      String
+  content   String
+  toolCalls Json?
+  createdAt DateTime          @default(now())
+  session   AiTestChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Blueprint {
+  id            String             @id @default(uuid())
+  applicationId String
+  tenantId      String?
+  name          String
+  description   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tenant        Tenant?            @relation(fields: [tenantId], references: [id])
+  versions      BlueprintVersion[]
+
+  @@unique([applicationId, name])
+  @@index([tenantId])
+}
+
+model BlueprintVersion {
+  id                 String                 @id @default(uuid())
+  blueprintId        String
+  version            Int
+  status             BlueprintVersionStatus @default(DRAFT)
+  label              String?
+  createdBy          String?
+  publishedAt        DateTime?
+  createdAt          DateTime               @default(now())
+  activeApplications Application[]          @relation("ActiveVersion")
+  sections           BlueprintSection[]
+  blueprint          Blueprint              @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+
+  @@unique([blueprintId, version])
+}
+
+model BlueprintSection {
+  id          String           @id @default(uuid())
+  versionId   String
+  sectionType String
+  sectionKey  String
+  data        Json
+  updatedAt   DateTime         @default(now()) @updatedAt
+  version     BlueprintVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, sectionType, sectionKey])
+  @@index([versionId])
+}
+
+model Role {
+  id               String                @id @default(uuid())
+  name             String                @unique
+  description      String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  applicationId    String?
+  pageAccessRules  PageAccessRule[]
+  application      Application?          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  permissions      RolePermission[]
+  tenants          Tenant[]
+  users            User[]
+  applicationRoles UserApplicationRole[] @relation("ApplicationRoleBinding")
+}
+
+model Permission {
+  id        String           @id @default(uuid())
+  action    String           @unique
+  createdAt DateTime         @default(now())
+  roles     RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model User {
+  id               String                @id @default(uuid())
+  email            String                @unique
+  password         String
+  firstName        String?
+  lastName         String?
+  bio              String?
+  roleId           String
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  invitedBy        String?
+  isVerified       Boolean               @default(false)
+  tenantId         String?
+  orders           Order[]
+  spokeObjects     SpokeObjectStore[]
+  logs             SystemLog[]
+  assignedTickets  Ticket[]              @relation("TicketAssignee")
+  reportedTickets  Ticket[]              @relation("TicketReporter")
+  ticketComments   TicketComment[]
+  role             Role                  @relation(fields: [roleId], references: [id])
+  tenant           Tenant?               @relation(fields: [tenantId], references: [id])
+  applicationRoles UserApplicationRole[]
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model NotificationTemplate {
+  id            String              @id @default(uuid())
+  name          String              @unique
+  channel       NotificationChannel
+  subject       String?
+  body          String
+  variables     String[]
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  applicationId String?
+  application   Application?        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model NotificationLog {
+  id           String              @id @default(uuid())
+  channel      NotificationChannel
+  templateName String?
+  recipient    String
+  payload      Json?
+  status       DeliveryStatus      @default(PENDING)
+  error        String?
+  sentAt       DateTime?
+  createdAt    DateTime            @default(now())
+}
+
+model UserApplicationRole {
+  id            String      @id
+  userId        String
+  applicationId String
+  roleId        String
+  createdAt     DateTime
+  updatedAt     DateTime    @updatedAt
+  application   Application @relation(fields: [applicationId], references: [id])
+  role          Role        @relation("ApplicationRoleBinding", fields: [roleId], references: [id])
+  user          User        @relation(fields: [userId], references: [id])
+}
+
+model Application {
+  id                       String                 @id
+  name                     String                 @unique
+  description              String?
+  createdAt                DateTime
+  updatedAt                DateTime               @updatedAt
+  baseDomain               String?
+  enabledModules           Json                   @default("{}")
+  moduleConfig             Json                   @default("{}")
+  appType                  ApplicationType        @default(SPOKE)
+  activeBlueprintVersionId String?
+  activeBlueprintVersion   BlueprintVersion?      @relation("ActiveVersion", fields: [activeBlueprintVersionId], references: [id])
+  blueprints               Blueprint[]
+  dataSourceConnections    DataSourceConnection[]
+  integrationsConfig       IntegrationsConfig?
+  notificationTemplates    NotificationTemplate[]
+  pages                    Page[]
+  roles                    Role[]
+  spokeObjects             SpokeObjectStore[]
+  spokeTemplates           SpokeTemplate[]
+  studioCollections        StudioCollection[]
+  tenants                  TenantSubscription[]
+  themeConfig              ThemeConfig?
+  tickets                  Ticket[]
+  applicationRoles         UserApplicationRole[]
+}
+
+model ThemeConfig {
+  id            String       @id @default(uuid())
+  primaryColor  String       @default("#000000")
+  accentColor   String?
+  fontFamily    String       @default("Inter")
+  borderRadius  String       @default("0.5rem")
+  applicationId String?      @unique
+  tenantId      String?      @unique
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tenant        Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model AuthBranding {
+  id                String  @id @default(uuid())
+  logoUrl           String?
+  primaryColor      String  @default("#4F46E5")
+  customDomain      String?
+  termsOfServiceUrl String?
+  privacyPolicyUrl  String?
+  tenantId          String? @unique
+  tenant            Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Tenant {
+  id                 String               @id
+  name               String               @unique
+  description        String?
+  defaultRoleId      String?
+  domainWhitelist    String[]
+  stripeCustomerId   String?
+  createdAt          DateTime
+  updatedAt          DateTime             @updatedAt
+  roleId             String?
+  databaseUrl        String?
+  isolationTier      TenantIsolationTier  @default(SHARED)
+  provisionedAt      DateTime?
+  authBranding       AuthBranding?
+  blueprints         Blueprint[]
+  identityProviders  IdentityProvider[]
+  integrationsConfig IntegrationsConfig?
+  orders             Order[]
+  products           Product[]
+  securityPolicy     SecurityPolicy?
+  spokeObjects       SpokeObjectStore[]
+  spokeTemplates     SpokeTemplate[]
+  subscription       Subscription?
+  defaultRole        Role?                @relation(fields: [roleId], references: [id])
+  subscriptions      TenantSubscription[]
+  themeConfig        ThemeConfig?
+  tickets            Ticket[]
+  users              User[]
+}
+
+model TenantSubscription {
+  tenantId      String
+  applicationId String
+  status        String
+  createdAt     DateTime
+  updatedAt     DateTime    @updatedAt
+  application   Application @relation(fields: [applicationId], references: [id])
+  tenant        Tenant      @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, applicationId])
+}
+
+model Page {
+  id            String         @id @default(uuid())
+  title         String
+  slug          String
+  component     String
+  content       Json?
+  viewConfig    Json?
+  metaTitle     String?
+  metaDesc      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  applicationId String?
+  canonicalUrl  String?
+  metaImage     String?
+  status        PageStatus     @default(DRAFT)
+  chatAgentId   String?
+  application   Application?   @relation(fields: [applicationId], references: [id])
+  chatAgent     AiAgent?       @relation("PageChatAgent", fields: [chatAgentId], references: [id])
+  revisions     PageRevision[]
+  sitemapNodes  SitemapNode[]
+
+  @@unique([applicationId, slug])
+}
+
+model PageRevision {
+  id        String   @id @default(uuid())
+  pageId    String
+  authorId  String
+  content   Json
+  version   Int
+  createdAt DateTime @default(now())
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id          String      @id
+  name        String
+  description String?
+  sku         String      @unique
+  price       Float
+  stock       Int
+  isActive    Boolean
+  createdAt   DateTime
+  updatedAt   DateTime    @updatedAt
+  tenantId    String?
+  orders      OrderItem[]
+  tenant      Tenant?     @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model Order {
+  id           String      @id
+  customerId   String
+  status       String
+  totalAmount  Float
+  shippingAddr String?
+  createdAt    DateTime
+  updatedAt    DateTime    @updatedAt
+  tenantId     String?
+  customer     User        @relation(fields: [customerId], references: [id])
+  tenant       Tenant?     @relation(fields: [tenantId], references: [id])
+  items        OrderItem[]
+
+  @@index([tenantId])
+}
+
+model OrderItem {
+  id        String  @id
+  orderId   String
+  productId String
+  quantity  Int
+  priceAt   Float
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Ticket {
+  id              String          @id @default(uuid())
+  reporterId      String
+  subject         String
+  description     String
+  status          TicketStatus
+  priority        TicketPriority
+  metadata        Json
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  applicationId   String?
+  tenantId        String
+  affectedRoute   String?
+  assignedAgentId String?
+  category        BugCategory?
+  fixTrack        FixTrack?
+  parentTicketId  String?
+  severity        BugSeverity?
+  source          TicketSource    @default(MANUAL)
+  type            TicketType      @default(BUG)
+  assignedUserId  String?
+  reproSteps      BugReproStep[]
+  screenshots     BugScreenshot[]
+  fixAttempts     FixAttempt[]
+  application     Application?    @relation(fields: [applicationId], references: [id])
+  assignedAgent   AiAgent?        @relation(fields: [assignedAgentId], references: [id])
+  assignedUser    User?           @relation("TicketAssignee", fields: [assignedUserId], references: [id])
+  parentTicket    Ticket?         @relation("TicketDuplicates", fields: [parentTicketId], references: [id])
+  duplicates      Ticket[]        @relation("TicketDuplicates")
+  reporter        User            @relation("TicketReporter", fields: [reporterId], references: [id])
+  tenant          Tenant          @relation(fields: [tenantId], references: [id])
+  comments        TicketComment[]
+  triageResult    TriageResult?
+}
+
+model TicketComment {
+  id          String      @id @default(uuid())
+  ticketId    String
+  authorId    String?
+  authorName  String?
+  isAiAgent   Boolean     @default(false)
+  content     String
+  createdAt   DateTime    @default(now())
+  commentType CommentType @default(HUMAN)
+  author      User?       @relation(fields: [authorId], references: [id])
+  ticket      Ticket      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model TriageResult {
+  id                  String   @id @default(uuid())
+  ticketId            String   @unique
+  classifiedType      String
+  classifiedSeverity  String
+  suggestedCategory   String
+  fixTrack            String
+  riskLevel           String
+  confidenceScore     Float
+  reasoning           String
+  suggestedTool       String?
+  suggestedAction     Json?
+  problemBrief        String?
+  rootCauseHypothesis String?
+  ideAgentPrompt      String?
+  affectedFiles       String[]
+  duplicateOfId       String?
+  similarityScore     Float?
+  createdAt           DateTime @default(now())
+  ticket              Ticket   @relation(fields: [ticketId], references: [id])
+}
+
+model FixAttempt {
+  id           String    @id @default(uuid())
+  ticketId     String
+  track        String
+  iteration    Int       @default(1)
+  status       String
+  agentId      String?
+  toolInvoked  String?
+  actionTaken  Json?
+  changedFiles Json?
+  fixSummary   String?
+  testResult   String?
+  riskLevel    String?
+  autoApproved Boolean   @default(false)
+  reviewedBy   String?
+  reviewNote   String?
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  ticket       Ticket    @relation(fields: [ticketId], references: [id])
+}
+
+model BugScreenshot {
+  id          String   @id @default(uuid())
+  ticketId    String
+  filePath    String
+  caption     String?
+  isAnnotated Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  ticket      Ticket   @relation(fields: [ticketId], references: [id])
+}
+
+model BugReproStep {
+  id         String  @id @default(uuid())
+  ticketId   String
+  stepNumber Int
+  action     String
+  expected   String?
+  actual     String?
+  ticket     Ticket  @relation(fields: [ticketId], references: [id])
+
+  @@unique([ticketId, stepNumber])
+}
+
+model FeatureFlag {
+  id              String    @id @default(uuid())
+  key             String    @unique
+  name            String
+  description     String?
+  scope           FlagScope @default(GLOBAL)
+  enabled         Boolean   @default(false)
+  rolloutPercent  Int       @default(100)
+  targetAppIds    String[]  @default([])
+  targetTenantIds String[]  @default([])
+  targetUserIds   String[]  @default([])
+  startsAt        DateTime?
+  expiresAt       DateTime?
+  tags            String[]  @default([])
+  moduleId        String?
+  pageId          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Plan {
+  id               String               @id @default(uuid())
+  name             String               @unique
+  tier             Int                  @unique
+  description      String?
+  monthlyPrice     Decimal              @default(0)
+  yearlyPrice      Decimal              @default(0)
+  isPublic         Boolean              @default(true)
+  providerPriceIds Json                 @default("{}")
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  entitlements     FeatureEntitlement[]
+  subscriptions    Subscription[]
+}
+
+model FeatureEntitlement {
+  id          String   @id @default(uuid())
+  planId      String
+  moduleId    String
+  pages       String[] @default([])
+  maxRecords  Int?
+  maxPages    Int?
+  maxAgents   Int?
+  maxApiCalls Int?
+  createdAt   DateTime @default(now())
+  plan        Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, moduleId])
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  tenantId           String             @unique
+  planId             String
+  status             SubscriptionStatus @default(ACTIVE)
+  providerType       String?
+  providerSubId      String?            @unique
+  providerCustomerId String?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  plan               Plan               @relation(fields: [planId], references: [id])
+  tenant             Tenant             @relation(fields: [tenantId], references: [id])
+}
+
+model PageAccessRule {
+  id        String     @id @default(uuid())
+  roleId    String
+  moduleId  String
+  pageId    String
+  access    PageAccess @default(ALLOW)
+  appId     String?
+  createdAt DateTime   @default(now())
+  role      Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, moduleId, pageId])
+}
+
+enum ApplicationType {
+  PLATFORM
+  SPOKE
+}
+
+enum CommentType {
+  HUMAN
+  AI_TRIAGE
+  AI_EXECUTION
+  SYSTEM_ERROR
+  SYSTEM_EVENT
+  IDE_HANDOFF
+}
+
+enum LogSeverity {
+  INFO
+  WARN
+  ERROR
+  FATAL
+}
+
+enum NotificationChannel {
+  EMAIL
+  PUSH
+  SMS
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum TokenType {
+  SIGN_UP_VERIFICATION
+  PASSWORD_RESET
+  USER_INVITATION
+}
+
+enum IdpProtocol {
+  OIDC
+  SAML
+  OAUTH2
+}
+
+enum PageStatus {
+  DRAFT
+  REVIEW
+  LIVE
+  ARCHIVED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  TRIAGING
+  ASSIGNED
+  FIX_IN_PROGRESS
+  VERIFYING
+  VERIFIED
+  NEEDS_REVIEW
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketType {
+  BUG
+  SUPPORT
+  FEATURE_REQUEST
+}
+
+enum BugSeverity {
+  COSMETIC
+  DEGRADED
+  BROKEN
+  BLOCKING
+}
+
+enum BugCategory {
+  UI_RENDERING
+  DATA_INTEGRITY
+  API_ERROR
+  NAVIGATION
+  STATE_MANAGEMENT
+  PERFORMANCE
+  CONFIGURATION
+  SECURITY
+  ACCESSIBILITY
+}
+
+enum TicketSource {
+  MANUAL
+  WIDGET
+  AUTOMATED_TEST
+  AI_CHAT
+}
+
+enum FixTrack {
+  CONFIG_AUTO
+  CODE_MANUAL
+}
+
+enum DomainCategory {
+  CRM
+  ERP
+  BILLING
+  SUPPORT
+  MARKETING
+  CUSTOM
+}
+
+enum LifecycleState {
+  DRAFT
+  ACTIVE
+  DEPRECATED
+  RETIRED
+}
+
+enum AiProviderType {
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  OPEN_SOURCE
+}
+
+enum SpokeLifecycle {
+  ACTIVE
+  PROMOTED
+  EXPIRED
+  ARCHIVED
+}
+
+enum SpokeVisibility {
+  PRIVATE
+  TENANT
+  PUBLIC
+}
+
+enum TenantIsolationTier {
+  SHARED
+  DEDICATED
+}
+
+enum BlueprintVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FlagScope {
+  GLOBAL
+  APP
+  TENANT
+  USER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+  PAUSED
+}
+
+enum PageAccess {
+  ALLOW
+  DENY
+  HIDDEN
+}
+
+// ─── Deployment Observability Models ──────────────────────────────────────
+
+model DeploymentRun {
+  id                 String           @id @default(uuid())
+  blueprintId        String
+  blueprintVersionId String?
+  applicationId      String?
+  phaseId            String?
+  type               String           @default("PHASE_BUILD") // ACTIVATION_FOUNDATION, PHASE_BUILD
+  status             String // RUNNING, COMPLETE, PARTIAL_FAILURE, FAILED, NOOP
+  triggeredBy        String?
+  startedAt          DateTime         @default(now())
+  completedAt        DateTime?
+  summary            Json?
+  units              DeploymentUnit[]
+
+  @@index([blueprintId, phaseId])
+  @@index([blueprintVersionId])
+  @@index([applicationId])
+}
+
+model DeploymentUnit {
+  id           String    @id @default(uuid())
+  runId        String
+  unitType     String // business_object, page, flow_item
+  artifactId   String
+  artifactName String
+  artifactHash String?
+  status       String // PENDING, RUNNING, COMPLETE, FAILED, SKIPPED
+  runtimeId    String? // The ID of the created object in the database
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  run      DeploymentRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  llmCalls DeploymentLlmCall[]
+}
+
+model DeploymentLlmCall {
+  id           String   @id @default(uuid())
+  unitId       String
+  callIndex    Int
+  purpose      String // seed_data, page_build, workflow_dag, state_machine
+  provider     String   @default("UNKNOWN")
+  model        String
+  systemPrompt String
+  userPrompt   String
+  rawResponse  String?
+  parsedOutput Json?
+  success      Boolean
+  durationMs   Int?
+  createdAt    DateTime @default(now())
+
+  unit DeploymentUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+}
+
+model AppStateMachine {
+  id            String   @id @default(uuid())
+  applicationId String?
+  tenantId      String?
+  blueprintId   String?
+  phaseId       String?
+  name          String
+  description   String?
+  appliesToType String?
+  appliesToRef  String?
+  config        Json?
+  definition    Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([applicationId])
+  @@index([blueprintId, phaseId])
+}

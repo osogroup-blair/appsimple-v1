@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "@appsimple/ui/src/theme/theme.css";
+@source "../../../packages/ui/src";
+@source "../../../packages/shared-features/src";
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 220 30% 10%;
+    
+    /* Template Brand Cyan */
+    --primary: 191 97% 40%;
+    --primary-foreground: 0 0% 100%;
+
+    --ring: 191 97% 40%;
+  }
+
+  .dark {
+    --background: 220 30% 5%;
+    --foreground: 210 30% 95%;
+
+    /* Template Brand Cyan in Dark Mode */
+    --primary: 191 97% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --ring: 191 97% 45%;
+  }
+}
+
+/* Playwright automation overrides */
+.playwright-env *, .playwright-env *::before, .playwright-env *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}

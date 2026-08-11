@@ -1,0 +1,1 @@
+export function InviteUserDialog({ open: _open, onClose: _onClose, defaultTenantId: _defaultTenantId }: { open?: boolean, onClose?: () => void, defaultTenantId?: string }) { return null; }

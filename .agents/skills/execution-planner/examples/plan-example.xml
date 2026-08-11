@@ -1,0 +1,29 @@
+<executionPlan id="PLAN-002" requirementId="REQ-002" status="draft">
+  <objective>
+    Add a reviewer queue page that lists submitted requests.
+  </objective>
+  <tasks>
+    <task id="TASK-REQ-002-A">
+      <description>Create the queue page and load submitted requests.</description>
+      <files>
+        <file>src/pages/reviewer-queue.tsx</file>
+        <file>src/lib/requests.ts</file>
+      </files>
+    </task>
+    <task id="TASK-REQ-002-B">
+      <description>Add unit and integration tests for queue rendering.</description>
+      <files>
+        <file>src/pages/reviewer-queue.test.tsx</file>
+      </files>
+    </task>
+  </tasks>
+  <verification>
+    <step>Run unit tests for reviewer queue</step>
+    <step>Confirm empty state and populated state render correctly</step>
+    <step>Map results back to REQ-002 acceptance criteria</step>
+  </verification>
+  <completion>
+    <step>Update docs/STATE.md</step>
+    <step>Append execution result to docs/SUMMARY.md</step>
+  </completion>
+</executionPlan>
