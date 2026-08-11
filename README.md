@@ -1,6 +1,9 @@
 # Enterprise Hub-and-Spoke Platform
 
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/osogroup-blair/appsimple-v1)
+
 A production-grade, AI-powered enterprise platform built as a **Hub-and-Spoke TypeScript monorepo**. This platform orchestrates business data, custom APIs, and AI workflows into dynamic frontend spoke applications — bridging marketing agility with enterprise-grade IT security.
+
 
 ---
 
